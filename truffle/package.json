@@ -1,0 +1,18 @@
+{
+  "name": "ethereum-medical-truffle",
+  "version": "1.0.0",
+  "description": "Truffle project for Ethereum medical application",
+  "scripts": {
+    "compile": "truffle compile",
+    "migrate": "truffle migrate",
+    "migrate:reset": "truffle migrate --reset",
+    "test": "truffle test",
+    "console": "truffle console"
+  },
+  "dependencies": {
+    "@truffle/hdwallet-provider": "^2.1.15"
+  },
+  "devDependencies": {
+    "truffle": "^5.11.5"
+  }
+}

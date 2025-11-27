@@ -1,0 +1,72 @@
+
+
+services:
+  ganache:
+    image: trufflesuite/ganache:latest
+    container_name: ganache-ethereum
+    ports:
+      - "8545:8545"
+    command: >
+      --networkId 1337
+      --gasLimit 10000000
+      --gasPrice 1
+      --accounts 10
+      --defaultBalanceEther 1000
+      --mnemonic "myth like bonus scare over problem client lizard pioneer submit female collect"
+      --verbose
+      --db /ganache_data
+    volumes:
+      - ./ganache_data:/ganache_data
+    networks:
+      - blockchain-network
+
+  truffle:
+    build:
+      context: ./truffle
+      dockerfile: Dockerfile
+    container_name: truffle-deployer
+    depends_on:
+      - ganache
+    volumes:
+      - ./truffle:/app
+      # Share the build artifacts with the frontend
+      - contract-artifacts:/app/build/contracts
+    networks:
+      - blockchain-network
+    environment:
+      - TRUFFLE_NETWORK_HOST=ganache
+      - TRUFFLE_NETWORK_PORT=8545
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: nextjs-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      # Client-side URL (Browser -> Localhost)
+      - NEXT_PUBLIC_ETHEREUM_RPC_URL=http://localhost:8545
+      # Server-side URL (Container -> Container)
+      - ETHEREUM_RPC_URL=http://ganache:8545
+      # We will update the code to read the address from the artifact
+      - NEXT_PUBLIC_USE_ARTIFACT=true
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+      # Mount the shared volume to access contract JSON
+      - contract-artifacts:/app/lib/contracts
+    depends_on:
+      - ganache
+      - truffle
+    networks:
+      - blockchain-network
+
+volumes:
+  contract-artifacts:
+
+networks:
+  blockchain-network:
+    driver: bridge

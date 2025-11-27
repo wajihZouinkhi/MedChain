@@ -1,0 +1,25 @@
+{
+  "name": "ethereum-medical-app-root",
+  "version": "1.0.0",
+  "description": "Root project controller for Ethereum Medical Application",
+  "scripts": {
+    "start": "docker-compose up -d",
+    "build": "docker-compose up -d --build",
+    "stop": "docker-compose down",
+    "restart": "docker-compose restart",
+    "logs": "docker-compose logs -f",
+    "logs:truffle": "docker-compose logs -f truffle",
+    "logs:frontend": "docker-compose logs -f frontend",
+    "logs:ganache": "docker-compose logs -f ganache",
+    "clean": "docker-compose down -v",
+    "status": "docker-compose ps"
+  },
+  "keywords": [
+    "ethereum",
+    "docker",
+    "nextjs",
+    "truffle"
+  ],
+  "author": "",
+  "license": "MIT"
+}
