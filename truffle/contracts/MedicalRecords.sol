@@ -25,17 +25,55 @@ contract MedicalRecords {
         string notes;
     }
     
+    // Message structure
+    struct Message {
+        uint256 id;
+        uint256 patientId;
+        address sender;
+        string senderName;
+        string content;
+        uint256 timestamp;
+        bool isFromDoctor;
+    }
+    
+    // Prescription structure
+    struct Prescription {
+        uint256 id;
+        string medication;
+        string dosage;
+        string instructions;
+        uint256 timestamp;
+        string doctorName;
+    }
+    
+    // Clinical Note structure
+    struct ClinicalNote {
+        uint256 id;
+        string content;
+        uint256 timestamp;
+        string doctorName;
+    }
+    
     // Mappings
     mapping(uint256 => Patient) public patients;
     mapping(uint256 => TemperatureRecord[]) public patientTemperatures;
+    mapping(uint256 => Message[]) public patientMessages;
+    mapping(uint256 => Prescription[]) public patientPrescriptions;
+    mapping(uint256 => ClinicalNote[]) public patientNotes;
     
     // State variables
     uint256 public patientCount;
+    uint256 public messageCount;
+    uint256 public prescriptionCount;
+    uint256 public noteCount;
     address public owner;
     
     // Events
     event PatientAdded(uint256 indexed patientId, string name, uint256 age, string gender);
     event TemperatureAdded(uint256 indexed patientId, uint256 temperature, uint256 timestamp);
+    event MessageSent(uint256 indexed messageId, uint256 indexed patientId, address sender, bool isFromDoctor, uint256 timestamp);
+    event PrescriptionAdded(uint256 indexed prescriptionId, uint256 indexed patientId, string medication, uint256 timestamp);
+    event NoteAdded(uint256 indexed noteId, uint256 indexed patientId, uint256 timestamp);
     
     // Modifiers
     modifier onlyOwner() {
@@ -51,6 +89,9 @@ contract MedicalRecords {
     constructor() {
         owner = msg.sender;
         patientCount = 0;
+        messageCount = 0;
+        prescriptionCount = 0;
+        noteCount = 0;
     }
     
     /**
@@ -170,5 +211,149 @@ contract MedicalRecords {
         }
         
         return patientIds;
+    }
+    
+    /**
+     * @dev Send a message to a patient
+     * @param _patientId Patient ID
+     * @param _content Message content
+     * @param _senderName Name of the sender
+     * @param _isFromDoctor True if message is from doctor, false if from patient
+     */
+    function sendMessage(
+        uint256 _patientId,
+        string memory _content,
+        string memory _senderName,
+        bool _isFromDoctor
+    ) public patientExists(_patientId) returns (uint256) {
+        messageCount++;
+        
+        patientMessages[_patientId].push(
+            Message({
+                id: messageCount,
+                patientId: _patientId,
+                sender: msg.sender,
+                senderName: _senderName,
+                content: _content,
+                timestamp: block.timestamp,
+                isFromDoctor: _isFromDoctor
+            })
+        );
+        
+        emit MessageSent(messageCount, _patientId, msg.sender, _isFromDoctor, block.timestamp);
+        
+        return messageCount;
+    }
+    
+    /**
+     * @dev Get all messages for a patient
+     * @param _patientId Patient ID
+     */
+    function getMessages(uint256 _patientId) 
+        public 
+        view 
+        patientExists(_patientId) 
+        returns (Message[] memory) 
+    {
+        return patientMessages[_patientId];
+    }
+    
+    /**
+     * @dev Add a prescription for a patient
+     * @param _patientId Patient ID
+     * @param _medication Medication name
+     * @param _dosage Dosage instructions
+     * @param _instructions Additional instructions
+     * @param _doctorName Doctor's name
+     */
+    function addPrescription(
+        uint256 _patientId,
+        string memory _medication,
+        string memory _dosage,
+        string memory _instructions,
+        string memory _doctorName
+    ) public patientExists(_patientId) returns (uint256) {
+        prescriptionCount++;
+        
+        patientPrescriptions[_patientId].push(
+            Prescription({
+                id: prescriptionCount,
+                medication: _medication,
+                dosage: _dosage,
+                instructions: _instructions,
+                timestamp: block.timestamp,
+                doctorName: _doctorName
+            })
+        );
+        
+        emit PrescriptionAdded(prescriptionCount, _patientId, _medication, block.timestamp);
+        
+        return prescriptionCount;
+    }
+    
+    /**
+     * @dev Get all prescriptions for a patient
+     * @param _patientId Patient ID
+     */
+    function getPrescriptions(uint256 _patientId) 
+        public 
+        view 
+        patientExists(_patientId) 
+        returns (Prescription[] memory) 
+    {
+        return patientPrescriptions[_patientId];
+    }
+    
+    /**
+     * @dev Add a clinical note for a patient
+     * @param _patientId Patient ID
+     * @param _content Note content
+     * @param _doctorName Doctor's name
+     */
+    function addClinicalNote(
+        uint256 _patientId,
+        string memory _content,
+        string memory _doctorName
+    ) public patientExists(_patientId) returns (uint256) {
+        noteCount++;
+        
+        patientNotes[_patientId].push(
+            ClinicalNote({
+                id: noteCount,
+                content: _content,
+                timestamp: block.timestamp,
+                doctorName: _doctorName
+            })
+        );
+        
+        emit NoteAdded(noteCount, _patientId, block.timestamp);
+        
+        return noteCount;
+    }
+    
+    /**
+     * @dev Get all clinical notes for a patient
+     * @param _patientId Patient ID
+     */
+    function getClinicalNotes(uint256 _patientId) 
+        public 
+        view 
+        patientExists(_patientId) 
+        returns (ClinicalNote[] memory) 
+    {
+        return patientNotes[_patientId];
+    }
+    
+    /**
+     * @dev Get message count for a patient
+     * @param _patientId Patient ID
+     */
+    function getMessageCount(uint256 _patientId) 
+        public 
+        view 
+        patientExists(_patientId) 
+        returns (uint256) 
+    {
+        return patientMessages[_patientId].length;
     }
 }

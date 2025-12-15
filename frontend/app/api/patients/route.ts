@@ -6,9 +6,14 @@ const PRIVATE_KEY = process.env.ETHEREUM_PRIVATE_KEY || '0x4f3edf983ac636a65a842
 
 export async function GET() {
     try {
+        console.log('Fetching all patients...');
+        console.time('getAllPatients');
         const contract = getContract();
         const patientIds = await contract.getAllPatients();
+        console.timeEnd('getAllPatients');
+        console.log(`Found ${patientIds.length} patients`);
 
+        console.time('fetchPatientDetails');
         const patients = await Promise.all(
             patientIds.map(async (id: bigint) => {
                 const patient = await contract.getPatient(id);
@@ -22,6 +27,7 @@ export async function GET() {
                 };
             })
         );
+        console.timeEnd('fetchPatientDetails');
 
         return NextResponse.json({ success: true, patients });
     } catch (error) {

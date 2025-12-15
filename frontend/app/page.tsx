@@ -5,13 +5,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { 
   Users, 
   Thermometer, 
-  Activity, 
+  Activity,
   Plus, 
   Search, 
   Calendar, 
   UserPlus, 
   ChevronRight,
-  Stethoscope
+  Stethoscope,
+  RefreshCw
 } from 'lucide-react';
 import { Patient, TemperatureRecord } from '@/lib/types';
 
@@ -114,8 +115,19 @@ export default function MedicalDashboard() {
       });
       const data = await res.json();
       if (data.success) {
-        await fetchTemperatures(selectedPatient.id);
+        // Add the new temperature immediately to the UI
+        const newTempRecord: TemperatureRecord = {
+          temperature: newTemp.temperature,
+          notes: newTemp.notes,
+          timestamp: Date.now()
+        };
+        setTemperatures([...temperatures, newTempRecord]);
         setNewTemp({ temperature: '', notes: '' });
+        
+        // Refresh from blockchain after a short delay to ensure consistency
+        setTimeout(() => {
+          fetchTemperatures(selectedPatient.id);
+        }, 1000);
       }
     } catch (error) {
       console.error('Failed to add temperature', error);
@@ -130,18 +142,27 @@ export default function MedicalDashboard() {
       <header className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="bg-blue-600 p-2 rounded-lg">
+            <div className="bg-gradient-to-br from-primary to-secondary p-2 rounded-lg">
               <Activity className="h-6 w-6 text-white" />
             </div>
-            <h1 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-              MediChain
-            </h1>
+            <div>
+              <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                HealthLedger
+              </h1>
+              <p className="text-xs text-slate-500">Doctor Dashboard</p>
+            </div>
           </div>
           <div className="flex items-center gap-4">
-            <div className="text-sm text-slate-500 dark:text-slate-400">
-              Connected to Ethereum
+            <a
+              href="/patient"
+              className="text-sm text-primary hover:underline"
+            >
+              Patient Portal →
+            </a>
+            <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+              <span className="hidden sm:inline">Connected to Ethereum</span>
+              <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
             </div>
-            <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
           </div>
         </div>
       </header>
@@ -153,15 +174,24 @@ export default function MedicalDashboard() {
           <div className="lg:col-span-4 space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold flex items-center gap-2">
-                <Users className="h-5 w-5 text-blue-500" />
+                <Users className="h-5 w-5 text-primary" />
                 Patients
               </h2>
-              <button
-                onClick={() => { setView('add-patient'); setSelectedPatient(null); }}
-                className="p-2 bg-blue-50 text-blue-600 rounded-full hover:bg-blue-100 transition-colors"
-              >
-                <Plus className="h-5 w-5" />
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={fetchPatients}
+                  className="p-2 bg-slate-50 text-slate-600 rounded-full hover:bg-slate-100 transition-colors"
+                  title="Refresh List"
+                >
+                  <RefreshCw className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} />
+                </button>
+                <button
+                  onClick={() => { setView('add-patient'); setSelectedPatient(null); }}
+                  className="p-2 bg-primary/10 text-primary rounded-full hover:bg-primary/20 transition-colors"
+                >
+                  <Plus className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
             {/* Search Bar (Visual only for now) */}
@@ -170,7 +200,7 @@ export default function MedicalDashboard() {
               <input
                 type="text"
                 placeholder="Search patients..."
-                className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-primary outline-none transition-all"
               />
             </div>
 
@@ -187,8 +217,8 @@ export default function MedicalDashboard() {
                     onClick={() => { setSelectedPatient(patient); setView('list'); }}
                     className={`p-4 rounded-xl border cursor-pointer transition-all hover:shadow-md ${
                       selectedPatient?.id === patient.id
-                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 ring-1 ring-blue-500'
-                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-blue-300'
+                        ? 'border-primary bg-primary/10 dark:bg-primary/20 ring-1 ring-primary'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-primary/30'
                     }`}
                   >
                     <div className="flex justify-between items-start">
@@ -199,7 +229,7 @@ export default function MedicalDashboard() {
                         </p>
                       </div>
                       <ChevronRight className={`h-5 w-5 text-slate-400 transition-transform ${
-                        selectedPatient?.id === patient.id ? 'rotate-90 text-blue-500' : ''
+                        selectedPatient?.id === patient.id ? 'rotate-90 text-primary' : ''
                       }`} />
                     </div>
                   </div>
@@ -214,7 +244,7 @@ export default function MedicalDashboard() {
               <Card className="border-none shadow-lg bg-white dark:bg-slate-800">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
-                    <UserPlus className="h-6 w-6 text-blue-500" />
+                    <UserPlus className="h-6 w-6 text-primary" />
                     Register New Patient
                   </CardTitle>
                 </CardHeader>

@@ -11,7 +11,9 @@ export async function GET(
         const { id } = await params;
         const contract = getContract();
 
+        console.time(`getTemperatureHistory-${id}`);
         const temperatureHistory = await contract.getTemperatureHistory(BigInt(id));
+        console.timeEnd(`getTemperatureHistory-${id}`);
 
         const temperatures = temperatureHistory.map((record: any) => ({
             temperature: (Number(record.temperature) / 10).toFixed(1), // Convert back to Celsius
